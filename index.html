@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ISFT — Kafedra Smart-Murojaat Paneli</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      margin: 0;
+      padding: 30px 20px;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #f0f4f8;
+      min-height: 100vh;
+    }
+    h1 { text-align: center; margin-bottom: 10px; color: #38bdf8; font-size: 1.8em; }
+    .subtitle { text-align: center; color: #94a3b8; margin-bottom: 25px; font-size: 0.95em; }
+    
+    #loader { text-align: center; color: #ffeb3b; font-weight: bold; margin-bottom: 20px; font-size: 1.2em; }
+
+    /* Statistika kartochkalari */
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 15px;
+      max-width: 1200px;
+      margin: 0 auto 25px auto;
+    }
+    .stat-card {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      padding: 14px 20px;
+      min-width: 160px;
+      text-align: center;
+    }
+    .stat-card h3 { margin: 0 0 6px 0; font-size: 0.9em; color: #cbd5e1; }
+    .stat-card .num { font-size: 2em; font-weight: bold; margin: 0; }
+    .c-blue { color: #38bdf8; }
+    .c-red { color: #f87171; }
+    .c-green { color: #4ade80; }
+    .c-yellow { color: #fbbf24; }
+
+    /* Grafiklar qismi */
+    .charts-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+      gap: 20px;
+      max-width: 1200px;
+      margin: 0 auto 35px auto;
+    }
+    .chart-box {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+    }
+    .chart-box h3 { margin-top: 0; font-size: 1.1em; color: #e2e8f0; }
+
+    /* Murojaatlar gridi va kartochkalar */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 20px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      padding: 20px;
+      transition: transform 0.25s ease;
+    }
+    .card:hover { transform: translateY(-4px); }
+    .card.urgent { border-left: 5px solid #ef4444; background: rgba(239, 68, 68, 0.1); }
+
+    .top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .user { font-weight: bold; font-size: 1.05em; color: #38bdf8; }
+    .group-tag { background: #334155; padding: 2px 8px; border-radius: 6px; font-size: 0.85em; color: #e2e8f0; margin-left: 6px; }
+    .date { font-size: 0.8em; color: #94a3b8; }
+    .msg { font-size: 1.02em; margin: 12px 0; line-height: 1.45; }
+
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .badge { padding: 4px 10px; border-radius: 15px; font-size: 0.82em; font-weight: bold; }
+    .b-yonalish { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
+    .b-salbiy { background: rgba(239, 68, 68, 0.25); color: #fca5a5; }
+    .b-ijobiy { background: rgba(34, 197, 94, 0.25); color: #86efac; }
+    .b-neytral { background: rgba(148, 163, 184, 0.25); color: #e2e8f0; }
+    .b-yuqori { background: #dc2626; color: white; }
+    .b-orta { background: #d97706; color: white; }
+    .b-past { background: #059669; color: white; }
+    .b-holat { background: rgba(168, 85, 247, 0.25); color: #e9d5ff; border: 1px solid #a855f7; }
+
+    .draft {
+      background: rgba(0, 0, 0, 0.25);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.9em;
+      color: #cbd5e1;
+      border-left: 3px solid #38bdf8;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🏛 ISFT — Kafedra Smart-Murojaat Paneli</h1>
+  <div class="subtitle">AI tahlili va real vaqtda monitoring tizimi</div>
+
+  <div id="loader">Ma'lumotlar yuklanmoqda...</div>
+
+  <div class="stats" id="stats"></div>
+
+  <!-- Grafiklar bloki -->
+  <div class="charts-container" id="chartsContainer" style="display: none;">
+    <div class="chart-box">
+      <h3>📊 Yo'nalishlar bo'yicha</h3>
+      <canvas id="yonalishChart"></canvas>
+    </div>
+    <div class="chart-box">
+      <h3>🎭 Hissiyotlar taqsimoti</h3>
+      <canvas id="hissiyotChart"></canvas>
+    </div>
+  </div>
+
+  <div class="grid" id="list"></div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbyIq2thkcHDeVVL6LGW8oBChNBy4ahvyrh7frpHGdUNWcjmzxqMD2bchUw-PP_TyTYv/exec";
+
+    fetch(API_URL)
+      .then(res => res.json())
+      .then(data => {
+        document.getElementById("loader").style.display = "none";
+        const statsEl = document.getElementById("stats");
+        const listEl = document.getElementById("list");
+
+        if (!data.length) {
+          listEl.innerHTML = "<h3 style='text-align:center; width:100%;'>Hozircha murojaatlar yo'q.</h3>";
+          return;
+        }
+
+        let jami = data.length;
+        let yuqori = data.filter(x => x.muhimlik === "Yuqori").length;
+        let salbiy = data.filter(x => x.hissiyot === "Salbiy").length;
+        let ijobiy = data.filter(x => x.hissiyot === "Ijobiy").length;
+        let hal qilingan = data.filter(x => x.holat && x.holat.includes("Hal qilindi")).length;
+
+        statsEl.innerHTML = `
+          <div class="stat-card"><h3>Jami murojaatlar</h3><p class="num c-blue">${jami}</p></div>
+          <div class="stat-card"><h3>🔥 Yuqori muhimlik</h3><p class="num c-red">${yuqori}</p></div>
+          <div class="stat-card"><h3>😡 Salbiy</h3><p class="num c-yellow">${salbiy}</p></div>
+          <div class="stat-card"><h3>😊 Ijobiy</h3><p class="num c-green">${ijobiy}</p></div>
+          <div class="stat-card"><h3>✅ Hal qilindi</h3><p class="num c-blue">${hal qilingan || 0}</p></div>
+        `;
+
+        // Grafiklar uchun ma'lumotlarni yig'ish
+        document.getElementById("chartsContainer").style.display = "grid";
+        
+        let yonCounts = {};
+        data.forEach(item => {
+          let y = item.yonalish || "Boshqa";
+          yonCounts[y] = (yonCounts[y] || 0) + 1;
+        });
+
+        // Yo'nalishlar diagrammasi (Bar Chart)
+        new Chart(document.getElementById('yonalishChart'), {
+          type: 'bar',
+          data: {
+            labels: Object.keys(yonCounts),
+            datasets: [{
+              label: 'Murojaatlar soni',
+              data: Object.values(yonCounts),
+              backgroundColor: '#38bdf8',
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { ticks: { color: '#cbd5e1' }, grid: { color: 'rgba(255,255,255,0.1)' } },
+              x: { ticks: { color: '#cbd5e1', font: { size: 10 } }, grid: { display: false } }
+            }
+          }
+        });
+
+        // Hissiyotlar diagrammasi (Doughnut Chart)
+        new Chart(document.getElementById('hissiyotChart'), {
+          type: 'doughnut',
+          data: {
+            labels: ['Ijobiy', 'Neytral', 'Salbiy'],
+            datasets: [{
+              data: [
+                data.filter(x => x.hissiyot === "Ijobiy").length,
+                data.filter(x => x.hissiyot === "Neytral").length,
+                data.filter(x => x.hissiyot === "Salbiy").length
+              ],
+              backgroundColor: ['#4ade80', '#94a3b8', '#f87171'],
+              borderWidth: 0
+            }]
+          },
+          options: {
+            responsive: true,
+            plugins: {
+              legend: { position: 'bottom', labels: { color: '#cbd5e1' } }
+            }
+          }
+        });
+
+        // Kartochkalarni chiqarish
+        data.reverse().forEach(item => {
+          const sana = item.sana ? new Date(item.sana).toLocaleString("uz-UZ") : "";
+          const isUrgent = item.muhimlik === "Yuqori" ? "urgent" : "";
+
+          let hisClass = "b-neytral";
+          if (item.hissiyot === "Salbiy") hisClass = "b-salbiy";
+          if (item.hissiyot === "Ijobiy") hisClass = "b-ijobiy";
+
+          let muhClass = "b-past";
+          if (item.muhimlik === "Yuqori") muhClass = "b-yuqori";
+          if (item.muhimlik === "O'rta") muhClass = "b-orta";
+
+          listEl.innerHTML += `
+            <div class="card ${isUrgent}">
+              <div class="top-row">
+                <span class="user">👤 ${item.foydalanuvchi} <span class="group-tag">${item.guruh || ''}</span></span>
+                <span class="date">${sana}</span>
+              </div>
+              <p class="msg">«${item.matn}»</p>
+              <div class="badges">
+                <span class="badge b-yonalish">🏢 ${item.yonalish}</span>
+                <span class="badge ${hisClass}">🎭 ${item.hissiyot}</span>
+                <span class="badge ${muhClass}">🔥 ${item.muhimlik}</span>
+                <span class="badge b-holat">📌 ${item.holat || 'Yangi 🆕'}</span>
+              </div>
+              <div class="draft"><b>🤖 AI Javob loyihasi:</b><br>${item.javob_loyihasi}</div>
+            </div>
+          `;
+        });
+      })
+      .catch(err => {
+        document.getElementById("loader").innerText = "Xatolik: API bilan bog'lanib bo'lmadi.";
+      });
+  </script>
+</body>
+</html>
